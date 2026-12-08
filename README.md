@@ -2,6 +2,8 @@
 
 Snappier screenshots for GNOME Shell.
 
+![Snap Peek](docs/screenshot.webp)
+
 - **Floating thumbnail** — after every screenshot (Print, Shift+Print, Alt+Print, or the quick area shortcut), a small thumbnail slides into the bottom-right corner.
   - **Drag** it into any app (chat, browser, file manager…) to drop the image.
   - **Click** to open it, **right-click** to dismiss it.
