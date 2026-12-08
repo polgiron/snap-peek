@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.snap-peek" path="/org/gnome/shell/extensions/snap-peek/">
+    <key name="area-shortcut" type="as">
+      <default><![CDATA[['<Control><Shift>4']]]></default>
+      <summary>Quick area screenshot shortcut</summary>
+      <description>Select an area and capture it as soon as the mouse button is released. Empty to disable.</description>
+    </key>
+    <key name="show-thumbnail" type="b">
+      <default>true</default>
+      <summary>Show a floating thumbnail after each screenshot</summary>
+    </key>
+    <key name="thumbnail-timeout" type="i">
+      <range min="2" max="60"/>
+      <default>6</default>
+      <summary>Seconds before the thumbnail hides itself</summary>
+      <description>The timer pauses while the pointer is over the thumbnail.</description>
+    </key>
+    <key name="hide-notification" type="b">
+      <default>true</default>
+      <summary>Hide GNOME's "Screenshot Captured" notification</summary>
+    </key>
+  </schema>
+</schemalist>

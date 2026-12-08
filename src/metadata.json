@@ -1,0 +1,9 @@
+{
+  "uuid": "snap-peek@polgiron.github.io",
+  "name": "Snap Peek",
+  "description": "Snappier screenshots.\n\n• A floating thumbnail appears in the bottom-right corner after every screenshot: drag it into any app to drop the image, click to open it, right-click to dismiss.\n• Ctrl+Shift+4 (configurable): drag a selection and the screenshot is taken as soon as you release, with no preset area or toolbar.\n• Optionally hides GNOME's \"Screenshot Captured\" notification.\n\nThe drag-and-drop target is a tiny transparent helper window (a bundled GJS script) placed over the thumbnail, because GNOME Shell itself cannot start a drag into apps.",
+  "shell-version": ["51"],
+  "url": "https://github.com/polgiron/snap-peek",
+  "settings-schema": "org.gnome.shell.extensions.snap-peek",
+  "version-name": "1.0"
+}
