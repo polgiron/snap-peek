@@ -38,6 +38,10 @@ export default class SnapPeekExtension extends Extension {
                 return;
             this._armed = false;
             this._dragging = false;
+            // Cancelled mid-drag (Escape, right click): the UI is already
+            // closing, so don't capture on release.
+            if (!ui._grabHelper.grabbed)
+                return;
             if (!ui._selectionButton.checked || !ui._shotButton.checked)
                 return;
             ui._onCaptureButtonClicked().catch(logError);
@@ -112,31 +116,55 @@ export default class SnapPeekExtension extends Extension {
         // Cancel on Escape or a right click (GNOME would otherwise start a
         // new selection). Clutter delivers these to actions/gestures, so use
         // a capture-phase key controller and a secondary-button click gesture.
-        const keys = new Clutter.KeyController();
-        keys.connect('key-press', () => {
-            const [, key] = keys.get_key();
-            if (key !== Clutter.KEY_Escape)
-                return Clutter.EVENT_PROPAGATE;
-            ui.close();
-            return Clutter.EVENT_STOP;
-        });
+        // While a selection is being dragged, GNOME's drag gesture grabs the
+        // area selector, so the handlers go on it as well as on the UI.
+        this._cancelActions = [];
+        this._capturedIds = [];
+        for (const actor of [ui, ui._areaSelector]) {
+            const keys = new Clutter.KeyController();
+            keys.connect('key-press', () => {
+                const [, key] = keys.get_key();
+                if (key !== Clutter.KEY_Escape)
+                    return Clutter.EVENT_PROPAGATE;
+                this._cancel();
+                return Clutter.EVENT_STOP;
+            });
+            actor.add_action_full('snap-peek-cancel-keys', Clutter.EventPhase.CAPTURE, keys);
+            this._cancelActions.push([actor, keys]);
+            // A right click while the left button is held is not a new
+            // gesture sequence, so catch that press directly.
+            this._capturedIds.push([actor, actor.connect('captured-event', (_a, event) => {
+                if (event.type() !== Clutter.EventType.BUTTON_PRESS ||
+                    event.get_button() !== Clutter.BUTTON_SECONDARY)
+                    return Clutter.EVENT_PROPAGATE;
+                this._cancel();
+                return Clutter.EVENT_STOP;
+            })]);
+        }
         const click = new Clutter.ClickGesture({recognize_on_press: true});
-        click.connect('should-handle-sequence', (_g, event) => {
-            return event.get_button() === Clutter.BUTTON_SECONDARY;
-        });
-        click.connect('recognize', () => ui.close());
-        this._cancelActions = [keys, click];
-        ui.add_action_full('snap-peek-cancel-keys', Clutter.EventPhase.CAPTURE, keys);
+        click.connect('should-handle-sequence', (_g, event) =>
+            event.get_button() === Clutter.BUTTON_SECONDARY);
+        click.connect('recognize', () => this._cancel());
         ui.add_action_full('snap-peek-cancel-click', Clutter.EventPhase.CAPTURE, click);
+        this._cancelActions.push([ui, click]);
         if (!ui.contains(global.stage.key_focus))
             ui.grab_key_focus();
+    }
+
+    _cancel() {
+        this._armed = false;
+        this._dragging = false;
+        Main.screenshotUI.close();
     }
 
     _endQuickMode() {
         this._armed = false;
         this._dragging = false;
-        for (const action of this._cancelActions ?? [])
-            Main.screenshotUI.remove_action(action);
+        for (const [actor, id] of this._capturedIds ?? [])
+            actor.disconnect(id);
+        this._capturedIds = null;
+        for (const [actor, action] of this._cancelActions ?? [])
+            actor.remove_action(action);
         this._cancelActions = null;
         if (!this._quickMode)
             return;
