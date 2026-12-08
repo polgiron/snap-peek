@@ -5,5 +5,5 @@
   "shell-version": ["51"],
   "url": "https://github.com/polgiron/snap-peek",
   "settings-schema": "org.gnome.shell.extensions.snap-peek",
-  "version-name": "1.0"
+  "version-name": "1.1"
 }

@@ -7,6 +7,7 @@
 //
 // Note: this relies on private parts of GNOME Shell's screenshot UI
 // (ui/screenshot.js), so it targets specific GNOME Shell versions.
+import Clutter from 'gi://Clutter';
 import Meta from 'gi://Meta';
 import Shell from 'gi://Shell';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
@@ -107,11 +108,36 @@ export default class SnapPeekExtension extends Extension {
         ui._selectionButton.checked = true;
         this._dragging = false;
         this._armed = true;
+
+        // Cancel on Escape or a right click (GNOME would otherwise start a
+        // new selection). Clutter delivers these to actions/gestures, so use
+        // a capture-phase key controller and a secondary-button click gesture.
+        const keys = new Clutter.KeyController();
+        keys.connect('key-press', () => {
+            const [, key] = keys.get_key();
+            if (key !== Clutter.KEY_Escape)
+                return Clutter.EVENT_PROPAGATE;
+            ui.close();
+            return Clutter.EVENT_STOP;
+        });
+        const click = new Clutter.ClickGesture({recognize_on_press: true});
+        click.connect('should-handle-sequence', (_g, event) => {
+            return event.get_button() === Clutter.BUTTON_SECONDARY;
+        });
+        click.connect('recognize', () => ui.close());
+        this._cancelActions = [keys, click];
+        ui.add_action_full('snap-peek-cancel-keys', Clutter.EventPhase.CAPTURE, keys);
+        ui.add_action_full('snap-peek-cancel-click', Clutter.EventPhase.CAPTURE, click);
+        if (!ui.contains(global.stage.key_focus))
+            ui.grab_key_focus();
     }
 
     _endQuickMode() {
         this._armed = false;
         this._dragging = false;
+        for (const action of this._cancelActions ?? [])
+            Main.screenshotUI.remove_action(action);
+        this._cancelActions = null;
         if (!this._quickMode)
             return;
         this._quickMode = false;
